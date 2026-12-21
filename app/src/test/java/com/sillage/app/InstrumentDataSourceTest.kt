@@ -2,6 +2,7 @@ package com.sillage.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -23,6 +24,14 @@ class InstrumentDataSourceTest {
     }
 
     @Test
+    fun headingSamplesAreLimitedToFivePerSecond() {
+        assertTrue(headingSampleIsDue(null, 1_000_000_000L))
+        assertFalse(headingSampleIsDue(1_000_000_000L, 1_199_999_999L))
+        assertTrue(headingSampleIsDue(1_000_000_000L, 1_200_000_000L))
+        assertFalse(headingSampleIsDue(1_000_000_000L, 999_999_999L))
+    }
+
+    @Test
     fun compassNeedlePointsToCardinalHeadings() {
         val north = compassNeedleVector(0)
         val east = compassNeedleVector(90)
@@ -40,31 +49,105 @@ class InstrumentDataSourceTest {
     }
 
     @Test
-    fun runMetricsTrackMaximumSpeedAndAccumulateDistance() {
-        val initial = RunMetrics()
-        val afterFirstReading = initial.record(speedKnots = 4.0, distanceMeters = 0.0)
-        val afterSecondReading = afterFirstReading.record(
-            speedKnots = 7.5,
-            distanceMeters = 1852.0
-        )
-        val afterSlowerReading = afterSecondReading.record(
-            speedKnots = 5.0,
-            distanceMeters = 926.0
-        )
-
-        assertEquals(7.5, afterSlowerReading.maximumSpeedKnots!!, 0.0)
-        assertEquals(1.5, afterSlowerReading.distanceNauticalMiles, 0.000001)
+    fun maximumSpeedRequiresTwoRecentConsistentFixesAndUsesTheLowerSpeed() {
+        val filter = MaximumSpeedFilter()
+        val first = maximumSpeedSample(speedKnots = 7.0, fixMillis = 10_000L)
+        assertNull(filter.record(first, 10_000L))
+        assertEquals(7.0, filter.record(first.copy(speedKnots = 12.0, fixElapsedRealtimeMillis = 15_000L), 15_000L)!!, 0.0)
+        assertNull(filter.record(first.copy(speedKnots = 17.1, fixElapsedRealtimeMillis = 20_000L), 20_000L))
+        assertEquals(16.0, filter.record(first.copy(speedKnots = 16.0, fixElapsedRealtimeMillis = 25_000L), 25_000L)!!, 0.0)
     }
 
     @Test
-    fun runMetricsKeepMaximumWhenSpeedIsUnavailable() {
-        val metrics = RunMetrics(maximumSpeedKnots = 6.0).record(
-            speedKnots = null,
-            distanceMeters = 0.0
-        )
-
+    fun isolatedSpeedSpikeDoesNotChangeMaximumOrDistanceAccumulation() {
+        val filter = MaximumSpeedFilter()
+        var metrics = RunMetrics()
+        for ((time, speed) in listOf(10_000L to 6.0, 15_000L to 6.5, 20_000L to 30.0, 25_000L to 6.0)) {
+            val maximum = filter.record(maximumSpeedSample(speedKnots = speed, fixMillis = time), time)
+            metrics = metrics.record(maximum, 926.0)
+        }
         assertEquals(6.0, metrics.maximumSpeedKnots!!, 0.0)
+        assertEquals(2.0, metrics.distanceNauticalMiles, 0.000001)
     }
+
+    @Test
+    fun invalidOrImpreciseFixBreaksThePair() {
+        val valid = maximumSpeedSample(fixMillis = 11_000L)
+        val invalidSamples = listOf(
+            valid.copy(speedKnots = null),
+            valid.copy(speedKnots = -1.0),
+            valid.copy(speedKnots = Double.NaN),
+            valid.copy(positionAccuracyMeters = null),
+            valid.copy(positionAccuracyMeters = -1.0),
+            valid.copy(positionAccuracyMeters = 25.01),
+            valid.copy(positionAccuracyMeters = Double.NaN),
+            valid.copy(speedAccuracyKnots = null),
+            valid.copy(speedAccuracyKnots = -1.0),
+            valid.copy(speedAccuracyKnots = 1.01),
+            valid.copy(speedAccuracyKnots = Double.POSITIVE_INFINITY),
+            valid.copy(latitude = 91.0),
+            valid.copy(longitude = Double.NaN),
+            valid.copy(fixElapsedRealtimeMillis = 0L),
+            valid.copy(fixElapsedRealtimeMillis = 11_001L)
+        )
+        for (invalid in invalidSamples) {
+            val filter = MaximumSpeedFilter()
+            assertNull(filter.record(valid.copy(fixElapsedRealtimeMillis = 10_000L), 10_000L))
+            assertNull(filter.record(invalid, 11_000L))
+            assertNull(filter.record(valid.copy(fixElapsedRealtimeMillis = 12_000L), 12_000L))
+            assertEquals(6.0, filter.record(valid.copy(fixElapsedRealtimeMillis = 13_000L), 13_000L)!!, 0.0)
+        }
+    }
+
+    @Test
+    fun speedFilterRejectsOldDuplicateAndOutOfOrderFixes() {
+        val valid = maximumSpeedSample(fixMillis = 10_000L)
+        val filter = MaximumSpeedFilter()
+        assertNull(filter.record(valid, 10_000L))
+        assertNull(filter.record(valid, 10_000L))
+        assertNull(filter.record(valid.copy(fixElapsedRealtimeMillis = 11_000L), 11_000L))
+        assertNull(filter.record(valid, 11_000L))
+        assertNull(filter.record(valid.copy(fixElapsedRealtimeMillis = 12_000L), 12_000L))
+        assertNull(filter.record(valid.copy(fixElapsedRealtimeMillis = 27_000L), 27_000L))
+        assertEquals(6.0, filter.record(valid.copy(fixElapsedRealtimeMillis = 28_000L), 28_000L)!!, 0.0)
+        assertNull(filter.record(valid.copy(fixElapsedRealtimeMillis = 13_000L), 28_000L))
+        assertNull(filter.record(valid.copy(fixElapsedRealtimeMillis = 29_000L), 29_000L))
+    }
+
+    @Test
+    fun speedFilterResetBreaksPairButRetainsRunMetrics() {
+        val filter = MaximumSpeedFilter()
+        val sample = maximumSpeedSample(fixMillis = 10_000L)
+        val metrics = RunMetrics(maximumSpeedKnots = 8.0, distanceNauticalMiles = 1.0)
+        assertNull(filter.record(sample, 10_000L))
+        filter.reset()
+        val maximum = filter.record(sample.copy(fixElapsedRealtimeMillis = 11_000L), 11_000L)
+        assertNull(maximum)
+        val afterReset = metrics.record(maximum, 1852.0)
+        assertEquals(8.0, afterReset.maximumSpeedKnots!!, 0.0)
+        assertEquals(2.0, afterReset.distanceNauticalMiles, 0.0)
+    }
+
+    @Test
+    fun speedFilterAcceptsAccuracyLimitsAndOneSecondUpdates() {
+        val filter = MaximumSpeedFilter()
+        val sample = maximumSpeedSample(fixMillis = 10_000L).copy(
+            positionAccuracyMeters = 25.0,
+            speedAccuracyKnots = 1.0
+        )
+        assertNull(filter.record(sample, 10_000L))
+        assertEquals(6.0, filter.record(sample.copy(fixElapsedRealtimeMillis = 11_000L), 11_000L)!!, 0.0)
+    }
+
+    private fun maximumSpeedSample(speedKnots: Double? = 6.0, fixMillis: Long) =
+        MaximumSpeedSample(
+            speedKnots = speedKnots,
+            positionAccuracyMeters = 10.0,
+            speedAccuracyKnots = 0.5,
+            latitude = 48.0,
+            longitude = -4.0,
+            fixElapsedRealtimeMillis = fixMillis
+        )
 
     @Test
     fun formatsCoordinatesWithHemisphereAndLocale() {

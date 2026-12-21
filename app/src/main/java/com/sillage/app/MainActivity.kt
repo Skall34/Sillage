@@ -7,10 +7,8 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -44,6 +43,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.DisposableEffect
@@ -57,10 +57,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -74,7 +77,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
@@ -225,9 +227,14 @@ private fun SillageApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     ) {
         fun startInstruments() {
             if (selectedScreen == AppScreen.Instruments ||
-                selectedScreen == AppScreen.Weather || selectedScreen == AppScreen.MoB
+                selectedScreen == AppScreen.Weather || selectedScreen == AppScreen.MoB ||
+                selectedScreen == AppScreen.Map
             ) {
-                dataSource.start { reading = it }
+                dataSource.start(locationIntervalMillis = if (selectedScreen == AppScreen.MoB) {
+                    1_000L
+                } else {
+                    5_000L
+                }) { reading = it }
             }
         }
 
@@ -285,17 +292,8 @@ private fun SillageApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                                         .background(Color(0xFFB71C1C), RoundedCornerShape(8.dp))
                                         .padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
-                            }
-                        },
-                        label = if (screen == AppScreen.MoB) null else {
-                            {
-                                Text(
-                                    screen.label,
-                                    fontSize = 10.sp,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            } else {
+                                NavigationIcon(screen)
                             }
                         },
                         colors = if (screen == AppScreen.MoB) {
@@ -327,7 +325,20 @@ private fun SillageApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         )
                     }
                 )
-                AppScreen.Map -> MapScreen()
+                AppScreen.Map -> MapScreen(
+                    reading = reading,
+                    mobPosition = mobPosition,
+                    mobStorageError = mobStorageError,
+                    hasLocationPermission = hasLocationPermission,
+                    onRequestLocationPermission = {
+                        permissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    }
+                )
                 AppScreen.Weather -> WeatherScreen(
                     reading = reading,
                     hasLocationPermission = hasLocationPermission,
@@ -375,6 +386,13 @@ private fun SillageApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
 
 @androidx.compose.runtime.Composable
 private fun SettingsScreen(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
+    var showLegalInformation by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showLegalInformation) { showLegalInformation = false }
+    if (showLegalInformation) {
+        LegalScreen(onBack = { showLegalInformation = false })
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -391,6 +409,9 @@ private fun SettingsScreen(darkMode: Boolean, onDarkModeChange: (Boolean) -> Uni
                 onCheckedChange = onDarkModeChange,
                 modifier = Modifier.semantics { contentDescription = "Dark mode" }
             )
+        }
+        TextButton(onClick = { showLegalInformation = true }) {
+            Text("Legal information")
         }
     }
 }
@@ -433,6 +454,78 @@ private fun InstrumentsScreen(
                     reading, hasLocationPermission, portrait = false,
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
+            }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun NavigationIcon(screen: AppScreen) {
+    val color = LocalContentColor.current
+    Canvas(
+        Modifier.size(24.dp).semantics { contentDescription = screen.label }
+    ) {
+        scale(size.minDimension / 24f, pivot = Offset.Zero) {
+            val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            when (screen) {
+                AppScreen.Instruments -> {
+                    drawArc(color, 150f, 240f, false, Offset(3f, 3f), Size(18f, 18f), style = stroke)
+                    drawLine(color, Offset(12f, 14f), Offset(16.5f, 8.5f), 1.8f, cap = StrokeCap.Round)
+                    drawCircle(color, 1.2f, Offset(12f, 14f))
+                    drawLine(color, Offset(6.5f, 13f), Offset(7.6f, 12.8f), 1.5f, cap = StrokeCap.Round)
+                    drawLine(color, Offset(12f, 6.5f), Offset(12f, 7.6f), 1.5f, cap = StrokeCap.Round)
+                    drawLine(color, Offset(17.5f, 13f), Offset(16.4f, 12.8f), 1.5f, cap = StrokeCap.Round)
+                }
+                AppScreen.Map -> {
+                    val map = Path().apply {
+                        moveTo(3.5f, 5.5f)
+                        lineTo(9f, 3.5f)
+                        lineTo(15f, 5.5f)
+                        lineTo(20.5f, 3.5f)
+                        lineTo(20.5f, 18.5f)
+                        lineTo(15f, 20.5f)
+                        lineTo(9f, 18.5f)
+                        lineTo(3.5f, 20.5f)
+                        close()
+                        moveTo(9f, 3.5f)
+                        lineTo(9f, 18.5f)
+                        moveTo(15f, 5.5f)
+                        lineTo(15f, 20.5f)
+                    }
+                    drawPath(map, color, style = stroke)
+                }
+                AppScreen.Weather -> {
+                    drawArc(color, 180f, 180f, false, Offset(12f, 4.5f), Size(7f, 7f), style = stroke)
+                    drawLine(color, Offset(15.5f, 2f), Offset(15.5f, 3f), 1.8f, cap = StrokeCap.Round)
+                    drawLine(color, Offset(20f, 3.5f), Offset(19.2f, 4.3f), 1.8f, cap = StrokeCap.Round)
+                    drawLine(color, Offset(22f, 8f), Offset(21f, 8f), 1.8f, cap = StrokeCap.Round)
+                    val cloud = Path().apply {
+                        moveTo(7f, 20f)
+                        cubicTo(4.5f, 20f, 3f, 18.3f, 3f, 16f)
+                        cubicTo(3f, 13.8f, 4.7f, 12.1f, 6.9f, 12f)
+                        cubicTo(7.4f, 9.7f, 9.3f, 8.5f, 11.5f, 8.5f)
+                        cubicTo(14.1f, 8.5f, 16f, 10.3f, 16.3f, 12.6f)
+                        cubicTo(18.9f, 12.2f, 21f, 13.9f, 21f, 16.2f)
+                        cubicTo(21f, 18.4f, 19.3f, 20f, 17f, 20f)
+                        close()
+                    }
+                    drawPath(cloud, color, style = stroke)
+                }
+                AppScreen.Settings -> {
+                    val gear = Path().apply {
+                        for (point in 0 until 32) {
+                            val angle = Math.toRadians(point * 11.25 - 90.0)
+                            val radius = if (point % 4 == 1 || point % 4 == 2) 9.5f else 7.5f
+                            val x = 12f + radius * cos(angle).toFloat()
+                            val y = 12f + radius * sin(angle).toFloat()
+                            if (point == 0) moveTo(x, y) else lineTo(x, y)
+                        }
+                        close()
+                    }
+                    drawPath(gear, color, style = stroke)
+                    drawCircle(color, 3f, Offset(12f, 12f), style = stroke)
+                }
+                AppScreen.MoB -> Unit
             }
         }
     }
@@ -1083,58 +1176,6 @@ private fun InstrumentValue(label: String, value: String, waitingForGps: Boolean
                 MaterialTheme.typography.displaySmall
             }
         )
-    }
-}
-
-@androidx.compose.runtime.Composable
-private fun MapScreen() {
-    var isLoading by remember { mutableStateOf(true) }
-    var hasLoadError by remember { mutableStateOf(false) }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { context ->
-                WebView(context).apply {
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageStarted(
-                            view: WebView?,
-                            url: String?,
-                            favicon: android.graphics.Bitmap?
-                        ) {
-                            isLoading = true
-                            hasLoadError = false
-                        }
-
-                        override fun onPageFinished(view: WebView?, url: String?) {
-                            isLoading = false
-                        }
-
-                        override fun onReceivedError(
-                            view: WebView?,
-                            request: WebResourceRequest?,
-                            error: android.webkit.WebResourceError?
-                        ) {
-                            if (request?.isForMainFrame == true) {
-                                isLoading = false
-                                hasLoadError = true
-                            }
-                        }
-                    }
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    loadUrl("https://map.openseamap.org/")
-                }
-            },
-            update = { }
-        )
-        when {
-            isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            hasLoadError -> Text(
-                text = "Unable to load OpenSeaMap. Check your internet connection.",
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
     }
 }
 

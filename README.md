@@ -30,14 +30,36 @@ heading is read from the device's rotation-vector sensor and displayed on a
 north-up compass referenced to magnetic north, without declination correction.
 The instrument panels stack in portrait and sit side by side in landscape.
 GPS coordinates use degrees and decimal minutes and are hidden when the latest
-fix is 15 seconds old or older.
+fix is 15 seconds old or older. The app requests heading samples at 5 Hz and GPS
+updates every 5 seconds, or every second on the MoB screen. Actual update rates
+and battery savings depend on the device and system. Less frequent GPS updates
+can miss short speed peaks and affect the measured distance.
+Maximum speed is updated only after two consecutive, recent GPS fixes agree
+within 5 knots. Each fix must have position accuracy of at most 25 metres and
+reported speed accuracy of at most 1 knot; the lower speed is used. Missing or
+poor accuracy, stale fixes, or interrupted GPS updates break the pair. The
+maximum remains `--` until a suitable pair is available and short peaks may be
+missed. Reported accuracy is an estimate, and sustained or sufficiently small
+errors can still affect the maximum. Instantaneous speed and distance are not
+filtered by this rule.
 The map and weather screens require an internet connection. The forecast uses
 the device's location and includes daily temperature ranges, precipitation
 totals, maximum wind speed, and four six-hour wind directions.
 
 Use **Settings → Dark mode** to switch the app's appearance. The setting is
-remembered between launches. The external OpenSeaMap page controls its own
-appearance and may remain light.
+remembered between launches.
+Map source and license details are available under **Settings → Legal information**.
+
+## Map
+
+The map uses OpenFreeMap as its online basemap and overlays OpenSeaMap seamarks.
+It shows a recent GPS position in blue and any saved MoB position in red.
+The map initially centers on the first recent GPS fix without continuously
+following it. The position disappears after 15 seconds without a fresh fix.
+Map requests disclose the viewed area to the map providers. Map colors do not
+follow the app's dark mode. Charts and marks may be missing or outdated; these
+community maps and the MoB marker are not certified navigation or rescue
+equipment. The app does not replace mandatory safety equipment.
 
 The forecast grid shows each day over two rows in portrait and one column per
 day in landscape. Units appear in the headings, with wind speed in knots. In portrait,
