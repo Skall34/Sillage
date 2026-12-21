@@ -51,6 +51,7 @@ totals, maximum wind speed, and four six-hour wind directions.
 Use **Settings → Dark mode** to switch the app's appearance. The setting is
 remembered between launches.
 Map source and license details are available under **Settings → Legal information**.
+Settings also shows the application version.
 
 ## Documentation website
 
@@ -97,7 +98,10 @@ Run the local unit tests and build a debug APK from PowerShell:
 The Android build workflow runs tests and builds an unsigned release APK when a
 GitHub release is published. It can also be started from the repository's
 **Actions** tab with **Android build → Run workflow**. The APK is uploaded as a
-workflow artifact; signing is not configured.
+workflow artifact; signing is not configured. For a published release, its tag
+is embedded as the Android version name and shown in Settings. Manual workflow
+runs and local builds use `development` unless a version is explicitly passed
+with `-PappVersion=<version>`. This does not change the Android version code.
 
 The instruments are informational only and are not a substitute for certified
 navigation equipment.

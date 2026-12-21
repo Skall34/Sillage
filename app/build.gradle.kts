@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val appVersion = providers.gradleProperty("appVersion").getOrElse("development")
+require(appVersion.isNotBlank()) { "appVersion must not be blank" }
+
 android {
     namespace = "com.sillage.app"
     compileSdk = 35
@@ -18,11 +21,12 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = appVersion
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     kotlinOptions {

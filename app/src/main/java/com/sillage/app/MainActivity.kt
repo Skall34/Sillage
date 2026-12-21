@@ -413,6 +413,7 @@ private fun SettingsScreen(darkMode: Boolean, onDarkModeChange: (Boolean) -> Uni
         TextButton(onClick = { showLegalInformation = true }) {
             Text("Legal information")
         }
+        Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
