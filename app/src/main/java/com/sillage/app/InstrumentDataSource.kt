@@ -1,0 +1,190 @@
+package com.sillage.app
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Bundle
+import android.os.Looper
+import android.view.Surface
+import android.view.WindowManager
+import androidx.core.content.ContextCompat
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+data class InstrumentReading(
+    val speedKnots: Double? = null,
+    val headingDegrees: Int? = null,
+    val headingElapsedRealtimeMillis: Long? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val positionFixElapsedRealtimeMillis: Long? = null,
+    val positionFixUnixMillis: Long? = null,
+    val positionAccuracyMeters: Float? = null,
+    val runMetrics: RunMetrics = RunMetrics()
+)
+
+data class RunMetrics(
+    val maximumSpeedKnots: Double? = null,
+    val distanceNauticalMiles: Double = 0.0
+) {
+    fun record(speedKnots: Double?, distanceMeters: Double): RunMetrics = RunMetrics(
+        maximumSpeedKnots = when {
+            speedKnots == null -> maximumSpeedKnots
+            maximumSpeedKnots == null -> speedKnots
+            else -> max(maximumSpeedKnots, speedKnots)
+        },
+        distanceNauticalMiles = distanceNauticalMiles + metersToNauticalMiles(distanceMeters)
+    )
+}
+
+private const val METERS_PER_NAUTICAL_MILE = 1852.0
+
+internal fun metersToNauticalMiles(distanceMeters: Double): Double =
+    distanceMeters / METERS_PER_NAUTICAL_MILE
+
+class InstrumentDataSource(context: Context) : SensorEventListener, LocationListener {
+    private val appContext = context.applicationContext
+    private val sensorManager =
+        appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val locationManager =
+        appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    private val windowManager =
+        appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+    private var onReadingChanged: (InstrumentReading) -> Unit = {}
+    private var reading = InstrumentReading()
+    private var lastLocation: Location? = null
+
+    fun start(onReadingChanged: (InstrumentReading) -> Unit) {
+        this.onReadingChanged = onReadingChanged
+        publish(
+            reading.copy(
+                speedKnots = null,
+                headingDegrees = null,
+                headingElapsedRealtimeMillis = null,
+                positionFixElapsedRealtimeMillis = null
+            )
+        )
+        rotationSensor?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        }
+
+        val hasLocationPermission =
+            ContextCompat.checkSelfPermission(
+                appContext,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(
+                    appContext,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasLocationPermission) {
+            try {
+                locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER,
+                    1000L,
+                    0f,
+                    this,
+                    Looper.getMainLooper()
+                )
+            } catch (_: SecurityException) {
+                publish(reading.copy(speedKnots = null))
+            }
+        } else {
+            publish(reading.copy(speedKnots = null))
+        }
+    }
+
+    fun stop() {
+        sensorManager.unregisterListener(this)
+        locationManager.removeUpdates(this)
+        onReadingChanged = {}
+        lastLocation = null
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+        if (event.accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE) {
+            publish(reading.copy(headingDegrees = null, headingElapsedRealtimeMillis = null))
+            return
+        }
+
+        val rotationMatrix = FloatArray(9)
+        val screenRotationMatrix = FloatArray(9)
+        val orientation = FloatArray(3)
+        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+        @Suppress("DEPRECATION")
+        val rotation = windowManager.defaultDisplay.rotation
+        val (axisX, axisY) = when (rotation) {
+            Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+            Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+            Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+            else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+        }
+        if (!SensorManager.remapCoordinateSystem(rotationMatrix, axisX, axisY, screenRotationMatrix)) {
+            publish(reading.copy(headingDegrees = null, headingElapsedRealtimeMillis = null))
+            return
+        }
+        SensorManager.getOrientation(screenRotationMatrix, orientation)
+
+        publish(
+            reading.copy(
+                headingDegrees = normalizeHeading(orientation[0].toDouble()),
+                headingElapsedRealtimeMillis = event.timestamp / 1_000_000L
+            )
+        )
+    }
+
+    override fun onLocationChanged(location: Location) {
+        val speedKnots = if (location.hasSpeed()) metersPerSecondToKnots(location.speed) else null
+        val distanceMeters = lastLocation?.distanceTo(location)?.toDouble() ?: 0.0
+        lastLocation = Location(location)
+        publish(
+            reading.copy(
+                speedKnots = speedKnots,
+                latitude = location.latitude,
+                longitude = location.longitude,
+                positionFixElapsedRealtimeMillis = location.elapsedRealtimeNanos / 1_000_000L,
+                positionFixUnixMillis = location.time,
+                positionAccuracyMeters = if (location.hasAccuracy()) location.accuracy else null,
+                runMetrics = reading.runMetrics.record(speedKnots, distanceMeters)
+            )
+        )
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+        if (sensor?.type == Sensor.TYPE_ROTATION_VECTOR &&
+            accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE
+        ) {
+            publish(reading.copy(headingDegrees = null, headingElapsedRealtimeMillis = null))
+        }
+    }
+    @Deprecated("Deprecated in Android")
+    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+    override fun onProviderEnabled(provider: String) = Unit
+    override fun onProviderDisabled(provider: String) {
+        if (provider == LocationManager.GPS_PROVIDER) {
+            publish(reading.copy(speedKnots = null, positionFixElapsedRealtimeMillis = null))
+        }
+    }
+
+    private fun publish(updatedReading: InstrumentReading) {
+        reading = updatedReading
+        onReadingChanged(updatedReading)
+    }
+}
+
+internal fun metersPerSecondToKnots(speed: Float): Double = speed * 1.943844
+
+internal fun normalizeHeading(azimuthRadians: Double): Int {
+    val degrees = Math.toDegrees(azimuthRadians).roundToInt()
+    return ((degrees % 360) + 360) % 360
+}

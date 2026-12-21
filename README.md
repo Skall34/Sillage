@@ -1,2 +1,73 @@
 # Sillage
-Mobile app to manage sailing navigation
+
+Android app for sailing navigation, with a live instruments screen showing
+speed, heading, GPS position, maximum speed, and distance for the current run, an
+OpenSeaMap screen, and a seven-day daily forecast powered by Open-Meteo.
+
+## Man overboard
+
+The red **MoB** tab records a recent GPS position and points toward it relative
+to the top of a level phone. It shows the distance and available GPS accuracy.
+The position is saved locally, excluded from Android backup, and retained until
+the user confirms **New MoB**. If no recent GPS fix is available, the first
+subsequent fix is recorded and marked as delayed; it may not represent the
+incident position. An existing position remains active while a new fix is
+pending. The MoB screen and a pending capture remain active across screen
+rotation. Precise location permission is required.
+
+The arrow is unavailable when GPS or compass readings are stale, or when
+position uncertainty makes the direction unreliable. Magnetic declination is
+applied to the compass; interference, GPS error, and drift can still make the
+guidance inaccurate. The recorded position does not track the person.
+**Call emergency services immediately. This app does not send an alert and is
+not certified rescue equipment.**
+
+## Run
+
+Open this project in Android Studio with Android SDK 35 and JDK 17 installed,
+then sync the Gradle project. The app requests location access for GPS speed and position;
+heading is read from the device's rotation-vector sensor and displayed on a
+north-up compass referenced to magnetic north, without declination correction.
+The instrument panels stack in portrait and sit side by side in landscape.
+GPS coordinates use degrees and decimal minutes and are hidden when the latest
+fix is 15 seconds old or older.
+The map and weather screens require an internet connection. The forecast uses
+the device's location and includes daily temperature ranges, precipitation
+totals, maximum wind speed, and four six-hour wind directions.
+
+Use **Settings → Dark mode** to switch the app's appearance. The setting is
+remembered between launches. The external OpenSeaMap page controls its own
+appearance and may remain light.
+
+The forecast grid shows each day over two rows in portrait and one column per
+day in landscape. Units appear in the headings, with wind speed in knots. In portrait,
+weather symbols have accessible condition descriptions and minimum and maximum
+temperatures retain their individual colors. Wind arrows represent the circular
+mean of the hourly forecast directions for 00–06, 06–12, 12–18 and 18–24 in
+the forecast location's local time; they point toward where the wind is going.
+In landscape, the numbers in the wind-direction heading are the starting hours
+of these six-hour periods. A period with missing hourly data or an indeterminate
+mean appears as `--`.
+Its colors are indicative, not a safety assessment. Blue marks temperatures
+below 10 °C, maximum wind below 9 km/h (about 4.86 kn), or precipitation up to
+5 mm. Green marks 10–25 °C, maximum wind of 9–37 km/h (about 4.86–19.98 kn), or
+no precipitation. Red marks values above those ranges. Wind thresholds are
+applied before rounding for display. Wind direction and weather descriptions
+are not rated.
+
+Run the local unit tests and build a debug APK from PowerShell:
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat assembleDebug
+```
+
+## CI
+
+The Android build workflow runs tests and builds an unsigned release APK when a
+GitHub release is published. It can also be started from the repository's
+**Actions** tab with **Android build → Run workflow**. The APK is uploaded as a
+workflow artifact; signing is not configured.
+
+The instruments are informational only and are not a substitute for certified
+navigation equipment.
