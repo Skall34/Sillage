@@ -4,6 +4,8 @@ Android app for sailing navigation, with a live instruments screen showing
 speed, heading, GPS position, maximum speed, and distance for the current run, an
 OpenSeaMap screen, and a seven-day daily forecast powered by Open-Meteo.
 
+[Documentation en français](https://skall34.github.io/Sillage/)
+
 ## Man overboard
 
 The red **MoB** tab records a recent GPS position and points toward it relative
@@ -49,6 +51,12 @@ totals, maximum wind speed, and four six-hour wind directions.
 Use **Settings → Dark mode** to switch the app's appearance. The setting is
 remembered between launches.
 Map source and license details are available under **Settings → Legal information**.
+
+## Documentation website
+
+The French documentation website is in [`docs/`](docs/). To publish it with
+GitHub Pages, push the files to `main` and select **Settings → Pages → Deploy
+from a branch**, with branch `main` and folder `/docs`.
 
 ## Map
 

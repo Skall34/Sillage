@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Documentation de Sillage, l'application Android pour la navigation à la voile.">
+  <meta name="theme-color" content="#102c35">
+  <title>Sillage — Documentation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <a class="brand" href="#accueil" aria-label="Sillage, accueil">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M19.5 9.5 17 17l-7.5 3.5L13 13z" fill="currentColor"/>
+        </svg>
+        <span>Sillage</span>
+        <span class="brand-divider"></span>
+        <span class="brand-subtitle">Documentation</span>
+      </a>
+      <nav class="header-nav" aria-label="Navigation principale">
+        <a href="#prise-en-main">Bien démarrer</a>
+        <a href="#fonctionnalites">Fonctionnalités</a>
+        <a href="#securite">Sécurité</a>
+      </nav>
+      <a class="header-github" href="https://github.com/Skall34/Sillage">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <section class="hero wrap" id="accueil">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> LE GUIDE DE L'APPLICATION ANDROID</p>
+        <h1>La navigation,<br><em>en clair.</em></h1>
+        <p class="hero-description">Instruments, carte, météo et repère homme à la mer : l'essentiel de Sillage, expliqué simplement.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#prise-en-main">Bien démarrer <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="https://github.com/Skall34/Sillage">Voir le projet sur GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="hero-note">Pensé pour la navigation à la voile <span aria-hidden="true">·</span> Android 8.0 et plus</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-topline"><span>À BORD</span><span>01 / 04</span></div>
+        <div class="instrument-card">
+          <div class="instrument-head"><span>INSTRUMENTS</span><span class="instrument-live"><i></i> EN ROUTE</span></div>
+          <div class="instrument-reading"><span>Vitesse</span><strong>6.4 <small>nd</small></strong></div>
+          <div class="instrument-reading"><span>Vitesse max.</span><strong>7.2 <small>nd</small></strong></div>
+          <div class="instrument-reading"><span>Distance</span><strong>12.8 <small>nm</small></strong></div>
+          <div class="mini-compass">
+            <span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">O</span>
+            <span class="compass-needle"></span>
+            <span class="compass-center"></span>
+          </div>
+          <p class="illustration-label">ILLUSTRATION · DONNÉES FICTIVES</p>
+        </div>
+        <div class="art-bottomline"><span>GARDEZ LE CAP</span><span>✳</span></div>
+      </div>
+    </section>
+
+    <div class="overview">
+      <div class="wrap overview-inner">
+        <span>UN COUP D'ŒIL SUR SILLAGE</span>
+        <p><strong>01</strong> Instruments</p><p><strong>02</strong> Carte</p>
+        <p><strong>03</strong> Météo</p><p><strong>04</strong> MoB</p>
+      </div>
+    </div>
+
+    <section class="section wrap" id="prise-en-main">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / PREMIERS PAS</p><h2>Prendre le large,<br><em>en trois étapes.</em></h2></div>
+        <p>Quelques réglages suffisent pour accéder aux informations disponibles sur votre téléphone.</p>
+      </div>
+      <div class="steps">
+        <article class="step">
+          <span class="step-number">01</span>
+          <h3>Installer l'application</h3>
+          <p>Sillage fonctionne sur Android 8.0 ou plus récent. Le projet peut être ouvert et compilé avec Android Studio.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">02</span>
+          <h3>Autoriser la position</h3>
+          <p>Activez le GPS et autorisez l'accès à la position. La localisation précise est nécessaire au mode MoB.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">03</span>
+          <h3>Choisir un écran</h3>
+          <p>Utilisez les icônes en bas de l'écran pour naviguer entre les instruments, la carte, la météo et les réglages.</p>
+        </article>
+      </div>
+      <p class="section-aside"><span aria-hidden="true">↗</span> La carte et la météo nécessitent une connexion Internet.</p>
+    </section>
+
+    <section class="section section-tinted" id="fonctionnalites">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow">02 / À DÉCOUVRIR</p><h2>Les bons repères,<br><em>au bon endroit.</em></h2></div>
+          <p>Quatre vues pour suivre votre navigation, et un bouton rouge pour enregistrer un point MoB.</p>
+        </div>
+        <div class="features">
+          <article class="feature">
+            <div class="feature-top"><span class="feature-number">01 /</span><span class="feature-icon" aria-hidden="true">↗</span></div>
+            <h3>Instruments</h3>
+            <p>Vitesse en nœuds, vitesse maximale et distance du trajet, avec cap et position GPS en degrés et minutes décimales.</p>
+            <p class="feature-detail">Le compas indique le nord magnétique. La position disparaît après 15 secondes sans nouveau point GPS.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-top"><span class="feature-number">02 /</span><span class="feature-icon" aria-hidden="true">⌁</span></div>
+            <h3>Carte</h3>
+            <p>Le fond OpenFreeMap est complété par les marques marines OpenSeaMap. Le point bleu représente votre position GPS récente ; le rouge, le point MoB enregistré.</p>
+            <p class="feature-detail">La carte se centre initialement sur la position, sans suivre automatiquement vos déplacements. Pas de mode hors ligne.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-top"><span class="feature-number">03 /</span><span class="feature-icon" aria-hidden="true">☼</span></div>
+            <h3>Météo</h3>
+            <p>Les prévisions Open-Meteo couvrent sept jours : températures, précipitations, vent maximal et direction du vent par périodes de six heures.</p>
+            <p class="feature-detail">Les flèches indiquent où va le vent ; les heures sont locales. Les couleurs sont indicatives, pas une évaluation de sécurité.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-top"><span class="feature-number">04 /</span><span class="feature-icon" aria-hidden="true">⚙</span></div>
+            <h3>Réglages</h3>
+            <p>Activez le mode sombre et retrouvez les informations légales ainsi que les sources des cartes.</p>
+            <p class="feature-detail">Le choix du thème est conservé entre les lancements. Les couleurs de la carte ne suivent pas le thème.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap mob-section" id="mob">
+      <div class="mob-heading">
+        <p class="eyebrow">03 / HOMME À LA MER</p>
+        <h2>Un point à<br><em>retrouver.</em></h2>
+        <p>Le bouton rouge <strong>MoB</strong> enregistre une position et aide à retrouver sa direction et sa distance.</p>
+        <span class="mob-pill">MoB</span>
+      </div>
+      <div class="mob-content">
+        <div class="mob-warning"><strong>Appelez immédiatement les secours.</strong> Sillage n'envoie aucune alerte et n'est pas un équipement de sauvetage certifié.</div>
+        <ol class="mob-steps">
+          <li><span>01</span><div><h3>Ouvrir MoB</h3><p>Si aucun point n'est déjà enregistré, Sillage utilise une position GPS récente. Sinon, le point existant reste affiché.</p></div></li>
+          <li><span>02</span><div><h3>Suivre le repère</h3><p>Le téléphone à plat, la flèche indique la direction du point par rapport à son haut ; la distance et la précision GPS disponible sont affichées.</p></div></li>
+          <li><span>03</span><div><h3>Enregistrer un nouveau point</h3><p>Choisissez <strong>New MoB</strong> et confirmez. Le point existant est conservé jusqu'à l'enregistrement de la nouvelle position.</p></div></li>
+        </ol>
+        <p class="mob-footnote">Sans position récente au moment de l'activation, le premier point ultérieur est enregistré et signalé comme retardé : il peut ne pas correspondre au lieu de l'incident. Le point enregistré ne suit pas la personne. La flèche disparaît lorsque les données sont périmées ou la direction trop incertaine.</p>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="mesures">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow">04 / COMPRENDRE LES MESURES</p><h2>Une lecture<br><em>plus sereine.</em></h2></div>
+          <p>Les capteurs et le GPS fournissent des estimations. Leur précision et leur fréquence dépendent aussi du téléphone et des conditions.</p>
+        </div>
+        <div class="measure-grid">
+          <article><span>01</span><h3>Fréquence</h3><p>L'application demande le cap à 5 Hz et une position GPS toutes les 5 secondes, ou toutes les secondes sur l'écran MoB. La fréquence réelle et les économies d'énergie dépendent de l'appareil.</p></article>
+          <article><span>02</span><h3>Vitesse maximale</h3><p>Deux points GPS récents et consécutifs doivent différer d'au plus 5 nœuds. Leur précision de position doit être au plus de 25 m et leur précision de vitesse, fournie par le téléphone, au plus de 1 nœud. La plus faible vitesse est retenue.</p></article>
+          <article><span>03</span><h3>À garder en tête</h3><p>Le maximum reste « -- » jusqu'à obtenir une paire adaptée. Des pointes courtes peuvent être manquées et certaines erreurs persister. La vitesse instantanée et la distance ne sont pas filtrées par cette règle.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap safety-section" id="securite">
+      <div><p class="eyebrow">05 / INFORMATIONS IMPORTANTES</p><h2>Avant de<br><em>partir.</em></h2></div>
+      <div class="safety-content">
+        <article><span>01</span><div><h3>Navigation et sécurité</h3><p>Les cartes et marques peuvent être absentes ou périmées. Sillage ne remplace ni les équipements de sécurité obligatoires ni les équipements de navigation certifiés. Le GPS et le compas peuvent être imprécis ou indisponibles.</p></div></article>
+        <article><span>02</span><div><h3>Position et services en ligne</h3><p>Les requêtes cartographiques communiquent la zone consultée aux fournisseurs de cartes. La météo utilise la position pour demander des prévisions. Le point MoB est conservé localement, exclu de la sauvegarde Android, et reste enregistré jusqu'à son remplacement confirmé.</p></div></article>
+        <article><span>03</span><div><h3>Sources et licences</h3><p>Carte : <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, <a href="https://openmaptiles.org/">© OpenMapTiles</a>, <a href="https://openfreemap.org/">OpenFreeMap</a> et <a href="https://openseamap.org/index.php?id=faq&amp;L=1">© OpenSeaMap</a>. Données OpenStreetMap et OpenSeaMap sous ODbL ; tuiles OpenSeaMap sous <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>. Prévisions : <a href="https://open-meteo.com/">Open-Meteo</a>.</p></div></article>
+      </div>
+    </section>
+
+    <section class="endnote wrap">
+      <div><p class="eyebrow">LE PROJET SILLAGE</p><h2>Prêt à explorer ?</h2><p>Retrouvez le code source, les instructions de compilation et les tests sur GitHub.</p></div>
+      <a class="button button-primary" href="https://github.com/Skall34/Sillage">Voir le dépôt <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="wrap"><span class="footer-brand">Sillage<span>.</span></span><span>Documentation de l'application Android</span><a href="#accueil">Retour en haut ↑</a></div></footer>
+</body>
+</html>
